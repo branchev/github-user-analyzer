@@ -32,3 +32,15 @@ class GitHubUser:
             for repo in self.repositories
             if repo.get('language')
         })
+
+    def get_messages(self) -> list[str]:
+        messages = []
+
+        if not self.followers:
+            messages.append('This user has no followers.')
+
+        if not self.repositories:
+            messages.append('This user has no public repositories.')
+        elif not self.get_all_technologies():
+            messages.append('No repository languages could be identified.')
+        return messages
