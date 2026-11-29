@@ -56,6 +56,18 @@ The application will be available at:
 - Swagger UI: http://localhost:8000/docs
 - ReDoc: http://localhost:8000/redoc
 
+### API Documentation
+
+Once the server is running, the interactive API documentation
+is available at:
+
+- [Swagger UI](http://localhost:8000/docs)
+- [ReDoc](http://localhost:8000/redoc)
+- [OpenAPI Specification](http://localhost:8000/openapi.json)
+
+Swagger UI allows you to explore and test the available API
+endpoints directly from your browser.
+
 ### Health Check
 
 Verify that the application is running:
