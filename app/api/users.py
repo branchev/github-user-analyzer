@@ -1,6 +1,9 @@
-import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.api.dependencies import (
+    get_github_client,
+    get_github_user_service,
+)
 from app.clients.github import GitHubAPIClient
 from app.schemas.github_user import GitHubUserResponse
 from app.services.github_user import GitHubUserService
@@ -12,16 +15,18 @@ router = APIRouter(
 
 
 @router.get(
-    '/{username}', response_model=GitHubUserResponse,
+    '/{username}',
+    response_model=GitHubUserResponse,
     responses={
         404: {'description': 'GitHub user not found'},
+        429: {'description': 'rate limit exceeded'},
     },
 )
-async def get_user(username: str) -> GitHubUserResponse:
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        github = GitHubAPIClient(client)
-        service = GitHubUserService(github)
-        user = await service.get_user(username)
+async def get_user(
+    username: str,
+    service: GitHubUserService = Depends(get_github_user_service),
+) -> GitHubUserResponse:
+    user = await service.get_user(username)
 
     return GitHubUserResponse(
         username=user.username,
@@ -37,10 +42,11 @@ async def get_user(username: str) -> GitHubUserResponse:
     '/{username}/repos',
     responses={
         404: {'description': 'GitHub user not found'},
+        429: {'description': 'rate limit exceeded'},
     },
 )
-async def get_user_repos(username: str) -> list[dict]:
-    """Retrieve all public repositories of a GitHub user."""
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        github = GitHubAPIClient(client)
-        return await github.get_user_repos(username)
+async def get_user_repos(
+    username: str,
+    github: GitHubAPIClient = Depends(get_github_client),
+) -> list[dict]:
+    return await github.get_user_repos(username)

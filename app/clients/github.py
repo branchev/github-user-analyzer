@@ -1,25 +1,47 @@
 import httpx
 
 from app.core.exceptions import GitHubUserNotFoundError
+from app.core.rate_limiter import RollingWindowRateLimiter
 
 
 class GitHubAPIClient:
     """Asynchronous client for the GitHub REST API."""
 
-    BASE_URL = 'https://api.github.com'
-
-    def __init__(self, client: httpx.AsyncClient) -> None:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        rate_limiter: RollingWindowRateLimiter,
+    ) -> None:
         self._client = client
+        self._rate_limiter = rate_limiter
 
-    async def get_user(self, username: str) -> dict:
+    async def _get(
+        self,
+        path: str,
+        username: str,
+        params: dict | None = None,
+    ) -> httpx.Response:
+        """Execute a rate-limited GET request."""
+        await self._rate_limiter.acquire()
+
         response = await self._client.get(
-            f'{self.BASE_URL}/users/{username}',
+            path,
+            params=params,
         )
 
         if response.status_code == httpx.codes.NOT_FOUND:
             raise GitHubUserNotFoundError(username)
 
         response.raise_for_status()
+
+        return response
+
+    async def get_user(self, username: str) -> dict:
+        """Retrieve a GitHub user by username."""
+        response = await self._get(
+            path=f'/users/{username}',
+            username=username,
+        )
 
         return response.json()
 
@@ -29,18 +51,13 @@ class GitHubAPIClient:
         page = 1
 
         while True:
-            response = await self._client.get(
-                f'{self.BASE_URL}/users/{username}/repos',
+            response = await self._get(
+                path=f'/users/{username}/repos',
+                username=username,
                 params={'per_page': 100, 'page': page},
             )
 
-            if response.status_code == httpx.codes.NOT_FOUND:
-                raise GitHubUserNotFoundError(username)
-
-            response.raise_for_status()
-
-            batch = response.json()
-            repositories.extend(batch)
+            repositories.extend(response.json())
 
             if 'next' not in response.links:
                 break
