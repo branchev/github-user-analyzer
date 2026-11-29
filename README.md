@@ -10,6 +10,8 @@ repositories, and programming language usage.
 - FastAPI
 - Uvicorn
 - HTTPX
+- Pydantic
+- Pydantic Settings
 - Pytest
 
 ## Getting Started
@@ -41,6 +43,37 @@ Install the project dependencies:
 ```bash
 pip install -r requirements.txt
 ```
+
+### Configuration
+
+Application settings are managed using Pydantic Settings and can be
+configured through environment variables or a local `.env` file.
+
+Create a local configuration file:
+
+```bash
+cp .env.example .env
+```
+
+The following environment variables are available:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GITHUB_API_BASE_URL` | `https://api.github.com` | GitHub REST API base URL. |
+| `GITHUB_API_TOKEN` | Empty | Optional GitHub personal access token. |
+| `GITHUB_API_TIMEOUT` | `10` | HTTP request timeout in seconds. |
+| `GITHUB_RATE_LIMIT` | `60` | Maximum number of outgoing requests per rate limit window. |
+| `GITHUB_RATE_LIMIT_WINDOW` | `3600` | Rate limit window duration in seconds. |
+
+All settings have default values, allowing the application to start
+without a `.env` file.
+
+The `.env` file is excluded from version control to prevent accidental
+exposure of sensitive credentials.
+
+**Implementation status:** These settings are currently defined and
+validated. Their integration with the GitHub API client, authentication,
+and application-level rate limiter is pending.
 
 ### Running the Application
 
