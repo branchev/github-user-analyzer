@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     github_rate_limit: int = Field(default=60, gt=0)
     github_rate_limit_window: int = Field(default=3600, gt=0)
 
+    cors_allowed_origins: list[str] = Field(
+            default_factory=lambda: ['http://localhost:4200'],
+        )
+
     model_config = SettingsConfigDict(
         env_file='.env',
         env_file_encoding='utf-8',
