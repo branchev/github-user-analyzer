@@ -1,6 +1,16 @@
+import math
+import time
+
 import httpx
 
-from app.core.exceptions import GitHubUserNotFoundError
+from app.core.exceptions import (
+    GitHubConnectionError,
+    GitHubRateLimitError,
+    GitHubResponseError,
+    GitHubTimeoutError,
+    GitHubUserNotFoundError,
+)
+
 from app.core.rate_limiter import RollingWindowRateLimiter
 
 
@@ -24,15 +34,30 @@ class GitHubAPIClient:
         """Execute a rate-limited GET request."""
         await self._rate_limiter.acquire()
 
-        response = await self._client.get(
-            path,
-            params=params,
-        )
+        try:
+            response = await self._client.get(
+                path,
+                params=params,
+            )
+        except httpx.TimeoutException as exc:
+            raise GitHubTimeoutError() from exc
+        except httpx.RequestError as exc:
+            raise GitHubConnectionError() from exc
+
+        if self._is_rate_limited(response):
+            raise GitHubRateLimitError(
+                retry_after=self._get_retry_after(response),
+            )
 
         if response.status_code == httpx.codes.NOT_FOUND:
             raise GitHubUserNotFoundError(username)
 
-        response.raise_for_status()
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            raise GitHubResponseError(
+                status_code=response.status_code,
+            ) from exc
 
         return response
 
@@ -65,3 +90,36 @@ class GitHubAPIClient:
             page += 1
 
         return repositories
+
+    @staticmethod
+    def _is_rate_limited(response: httpx.Response) -> bool:
+        if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
+            return True
+
+        if response.status_code != httpx.codes.FORBIDDEN:
+            return False
+
+        return (
+            response.headers.get('X-RateLimit-Remaining') == '0'
+            or 'Retry-After' in response.headers
+            or 'rate limit' in response.text.lower()
+        )
+
+    @staticmethod
+    def _get_retry_after(response: httpx.Response) -> int | None:
+        retry_after = response.headers.get('Retry-After')
+
+        if retry_after is not None:
+            try:
+                return max(0, int(retry_after))
+            except ValueError:
+                pass
+
+        remaining = response.headers.get('X-RateLimit-Remaining')
+        reset = response.headers.get('X-RateLimit-Reset')
+        if remaining == '0' and reset is not None:
+            try:
+                return max(0, math.ceil(int(reset) - time.time()))
+            except ValueError:
+                pass
+        return None

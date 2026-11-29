@@ -1,11 +1,18 @@
 from fastapi import FastAPI
 
 from app.api.exception_handlers import (
+    github_bad_gateway_handler,
+    github_rate_limit_handler,
+    github_timeout_handler,
     github_user_not_found_handler,
     rate_limit_exceeded_handler,
 )
 from app.api.users import router as users_router
 from app.core.exceptions import (
+    GitHubConnectionError,
+    GitHubRateLimitError,
+    GitHubResponseError,
+    GitHubTimeoutError,
     GitHubUserNotFoundError,
     RateLimitExceededError,
 )
@@ -26,6 +33,26 @@ app.add_exception_handler(
 app.add_exception_handler(
     RateLimitExceededError,
     rate_limit_exceeded_handler,
+)
+
+app.add_exception_handler(
+    GitHubRateLimitError,
+    github_rate_limit_handler,
+)
+
+app.add_exception_handler(
+    GitHubConnectionError,
+    github_bad_gateway_handler,
+)
+
+app.add_exception_handler(
+    GitHubResponseError,
+    github_bad_gateway_handler,
+)
+
+app.add_exception_handler(
+    GitHubTimeoutError,
+    github_timeout_handler,
 )
 
 app.include_router(users_router, prefix='/api/v1')

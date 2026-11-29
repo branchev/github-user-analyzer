@@ -8,6 +8,7 @@ from app.clients.github import GitHubAPIClient
 from app.schemas.github_user import GitHubUserResponse
 from app.services.github_user import GitHubUserService
 
+
 router = APIRouter(
     prefix='/users',
     tags=['Users'],
@@ -17,10 +18,6 @@ router = APIRouter(
 @router.get(
     '/{username}',
     response_model=GitHubUserResponse,
-    responses={
-        404: {'description': 'GitHub user not found'},
-        429: {'description': 'rate limit exceeded'},
-    },
 )
 async def get_user(
     username: str,
@@ -38,13 +35,7 @@ async def get_user(
     )
 
 
-@router.get(
-    '/{username}/repos',
-    responses={
-        404: {'description': 'GitHub user not found'},
-        429: {'description': 'rate limit exceeded'},
-    },
-)
+@router.get('/{username}/repos')
 async def get_user_repos(
     username: str,
     github: GitHubAPIClient = Depends(get_github_client),
