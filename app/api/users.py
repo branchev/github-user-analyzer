@@ -9,7 +9,9 @@ router = APIRouter(
 )
 
 
-@router.get('/{username}')
+@router.get('/{username}', responses={
+    404: {'description': 'github user not found'}
+})
 async def get_user(username: str) -> dict:
     async with httpx.AsyncClient(timeout=10.0) as client:
         github = GitHubAPIClient(client)

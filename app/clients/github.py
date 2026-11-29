@@ -1,5 +1,7 @@
 import httpx
 
+from app.core.exceptions import GitHubUserNotFoundError
+
 
 class GitHubAPIClient:
     """Asynchronous client for the GitHub REST API."""
@@ -13,6 +15,10 @@ class GitHubAPIClient:
         response = await self._client.get(
             f'{self.BASE_URL}/users/{username}',
         )
+
+        if response.status_code == httpx.codes.NOT_FOUND:
+            raise GitHubUserNotFoundError(username)
+
         response.raise_for_status()
 
         return response.json()
