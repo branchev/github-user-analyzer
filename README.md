@@ -233,6 +233,43 @@ Interactive API documentation is available at:
 - [ReDoc](http://localhost:8000/redoc)
 - [OpenAPI Specification](http://localhost:8000/openapi.json)
 
+## Testing
+
+The backend includes 106 automated unit and integration tests with 100% measured code coverage, including branch coverage.
+
+The test suite covers:
+
+- Domain models and repository analytics.
+- Rolling window rate limiting and concurrent requests.
+- Application configuration and validation.
+- GitHub API communication and pagination.
+- Service layer orchestration.
+- API endpoints and response serialization.
+- Exception handling and HTTP status codes.
+- CORS configuration.
+- Application lifecycle and resource cleanup.
+
+All tests are isolated from the external GitHub API using mocked HTTP transport and controlled dependencies.
+
+Run all tests:
+
+```bash
+python -m pytest
+```
+
+Run tests with coverage and enforce a minimum coverage threshold of 90%:
+
+```bash
+python -m pytest \
+  --cov=app \
+  --cov-branch \
+  --cov-report=term-missing \
+  --cov-report=html \
+  --cov-fail-under=90
+```
+
+The HTML coverage report is generated in `htmlcov/index.html`.
+
 ## References
 
 - [GitHub REST API](https://docs.github.com/en/rest)
